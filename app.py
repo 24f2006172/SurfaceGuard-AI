@@ -1,16 +1,18 @@
-import cv2
+import os
+import urllib.request
 import numpy as np
 import segmentation_models_pytorch as smp
 import streamlit as st
 import torch
-from huggingface_hub import hf_hub_download
 from PIL import Image
 
 st.set_page_config(page_title="SurfaceGuard Defect Segmentation", layout="wide")
 st.title("SurfaceGuard: Industrial Steel Defect Segmentation")
 st.caption("Ensemble: EfficientNet-B3 (0.6) + ConvNeXt-Tiny (0.4) U-Net with 4-way Flip TTA")
 
-REPO_ID = "YOUR_USERNAME/surfaceguard-weights"  # Replace with your HF username
+EFFB3_URL = "https://github.com/24f2006172/dlgenai/releases/download/v1.0-weights/effb3_best.pth"
+CNXT_URL = "https://github.com/24f2006172/dlgenai/releases/download/v1.0-weights/cnxt_best.pth"
+
 COLORS = {
     0: ("defect_a", (255, 80, 80)),
     1: ("defect_b", (165, 82, 42)),
@@ -21,8 +23,14 @@ COLORS = {
 
 @st.cache_resource
 def load_models():
-    effb3_path = hf_hub_download(repo_id=REPO_ID, filename="effb3_best.pth")
-    cnxt_path = hf_hub_download(repo_id=REPO_ID, filename="cnxt_best.pth")
+    os.makedirs("weights", exist_ok=True)
+    effb3_path = "weights/effb3_best.pth"
+    cnxt_path = "weights/cnxt_best.pth"
+
+    if not os.path.exists(effb3_path):
+        urllib.request.urlretrieve(EFFB3_URL, effb3_path)
+    if not os.path.exists(cnxt_path):
+        urllib.request.urlretrieve(CNXT_URL, cnxt_path)
 
     m_eff = smp.Unet(encoder_name="efficientnet-b3", encoder_weights=None, in_channels=3, classes=4)
     m_eff.load_state_dict(torch.load(effb3_path, map_location="cpu"))
